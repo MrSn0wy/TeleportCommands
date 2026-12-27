@@ -4,12 +4,14 @@ import net.fabricmc.api.ModInitializer;
 
 public class fabricInit implements ModInitializer {
 
-	@Override
-	public void onInitialize() {
-		// This code runs as soon as Minecraft is in a mod-load-ready state.
-		// However, some things (like resources) may still be uninitialized.
-		// Proceed with mild caution.
-		TeleportCommands.INSTANCE = new TeleportCommands();
-		TeleportCommands.INSTANCE.modLoader = "Fabric";
-	}
+    @Override
+    public void onInitialize() {
+        // Only set the mod loader now. The actual mod object is created in
+        // MinecraftServerMixin.runServer when the server starts, so we can safely
+        // tear it down (null it) when the server stops.
+        Constants.modLoader = "Fabric";
+        if (TeleportCommands.INSTANCE == null) {
+            TeleportCommands.INSTANCE = new TeleportCommands();
+        }
+    }
 }

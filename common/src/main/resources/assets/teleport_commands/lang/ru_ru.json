@@ -53,7 +53,7 @@
   "commands.teleport_commands.tpa.denied": "Запрос отклонён",
 
   "commands.teleport_commands.common.teleport": "Телепортация",
-  "commands.teleport_commands.common.error": "Ошибка телепортации!",
+  "commands.teleport_commands.common.teleportError": "Ошибка телепортации!",
   "commands.teleport_commands.common.noSafeLocation": "Безопасное место не найдено!",
   "commands.teleport_commands.common.safetyIsForLosers": "Телепортироваться всё равно? (Внимание: вы можете погибнуть!)",
   "commands.teleport_commands.common.forceTeleport": "[Принудительная телепортация]",
@@ -65,5 +65,6 @@
   "commands.teleport_commands.common.noLocation": "Местоположение не найдено!",
   "commands.teleport_commands.common.hoverCopy": "Нажмите, чтобы скопировать!",
   "commands.teleport_commands.common.worldNotFound": "Мир не найден!",
-  "commands.teleport_commands.common.nameExists": "Такое имя уже существует!"
+  "commands.teleport_commands.common.nameExists": "Такое имя уже существует!",
+  "commands.teleport_commands.common.executionError": "An error occured while executing this command!\nPlease check the logs or notify an admin."
 }

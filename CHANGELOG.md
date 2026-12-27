@@ -5,21 +5,40 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project kind of adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### WIP [1.4.0]
+This release is practically a full rewrtie.
+[TODO] I also made a domain for this project! [teleportcommands.mrsnowy.dev](https://teleportcommands.mrsnowy.dev)
+
 #### Changed
-- the loading logic of the storage file.
-- [TODO] most static classes to non-static, should prevent leaks.
-  - Fix any lingering race conditions .........
-- changed out java Timers for a tick-based timer (so that it follows the server tick speed).
-- fixed the before-teleportation effects not being sent into the correct dimension when switching dimension.
-- [TODO] Make the mod save and unload properly on shutdown.
-- [TODO] Make the mod save together with minecraft saving mechanism.
+- Reworked the loading logic of the storage file to make it more future-proof.
+- Reworked the logic of the tpa command.
+- Changed most static classes to non-static, this should prevent any memory leaks.
+- Changed out all java Timers for tick-based timers (so that it follows the server tick speed).
+- Fixed the before-teleportation effects not being sent into the correct dimension when switching dimension.
+- Made the mod save and unload properly on shutdown.
+- Made the mod save together with minecraft saving mechanism. (it also respect save-off for backups!)
+- Made the mod make a backup of the config/storage before attempting a migration.
+- [TODO] The mod makes a backup of the config/storage file before saving to prevent any corruption on non-CoW filesystems.
+- [TODO] Improved the error throwing of commands (Thanks to [WJiangzhi](https://github.com/WJiangzhi)!)
 
 #### Added
-- **a config file!**
+- Added **a config file!**
   - The config file starts at **version 0**!
-- versioning to the storage file for better handling of migrations.
-  - We start at **version 1**, all previous version are version 0.
-- caching for loading the translation files!
+- Added versioning to the storage file for better handling of migrations.
+  - We start at **version 1**, all previous version are considered version 0.
+- Added a teleportation countdown and cooldown system
+  - Highly configurable via the config file!
+- [TODO] Added unit tests for migration of config and storage files.
+- [TODO] Added a `/teleportcommands` command for managing the config and showing a help menu.
+- Added a caching mechanism for the loading of translation files!
+- Added a `/tpacancel` for canceling a tpa request.
+- [TODO] Added a ratelimit to `/tpa`.
+- Added additional translation strings:
+  - [TODO] add them to all files
+  - "commands.teleport_commands.common.executionError": A message that gets sent when a command has an error while executing.
+  - "commands.teleport_commands.home.tooMany": When a user has too many homes set, configured by the config.
+  - "commands.teleport_commands.tpa.noMoreRequests": When a user tries to initiate another tpa request when the config disallows it.
+  - "commands.teleport_commands.tpa.cancel": The button for canceling a tpa request.
+  - "commands.teleport_commands.tpa.playerLeft": If a player leaves in the middle of a request.
 
 ### [1.3.4]
 - Updated Italian translations (Thanks to [Jump-333](https://github.com/Jump-333)!)

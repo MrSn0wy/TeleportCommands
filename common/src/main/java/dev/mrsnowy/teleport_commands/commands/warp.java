@@ -5,8 +5,10 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.mrsnowy.teleport_commands.Constants;
 import dev.mrsnowy.teleport_commands.TeleportCommands;
 import dev.mrsnowy.teleport_commands.common.NamedLocation;
+import dev.mrsnowy.teleport_commands.common.TeleportCommand;
+import dev.mrsnowy.teleport_commands.storage.ConfigManager;
 import dev.mrsnowy.teleport_commands.suggestions.WarpSuggestionProvider;
-import dev.mrsnowy.teleport_commands.utils.Language;
+import dev.mrsnowy.teleport_commands.utils.Translator;
 import dev.mrsnowy.teleport_commands.utils.Tools;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -16,6 +18,7 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -25,12 +28,37 @@ import java.util.Optional;
 
 import static net.minecraft.commands.Commands.argument;
 
-public class warp {
+public class warp implements TeleportCommand {
     TeleportCommands teleportCommands;
+    Translator translator;
 
-    public warp(CommandDispatcher<CommandSourceStack> commandDispatcher, TeleportCommands teleportCommands) {
+    public warp(TeleportCommands teleportCommands) {
         this.teleportCommands = teleportCommands;
+        this.translator = teleportCommands.translator;
+    }
 
+    @Override
+	public String getName() {
+		return "warp";
+	}
+
+	@Override
+	public String getDescription() {
+	    return "Warps are op managed locations that all players can teleport to.";
+	}
+
+	@Override
+	public boolean isEnabled(ConfigManager configManager) {
+		return configManager.config.commands.warp.isEnabled();
+	}
+
+	@Override
+	public void setEnabled(boolean enabled, ConfigManager configManager, MinecraftServer server) {
+	    configManager.config.commands.warp.setEnabled(enabled, configManager, server);
+	}
+
+   	@Override
+	public void register(CommandDispatcher<CommandSourceStack> commandDispatcher) {
         commandDispatcher.register(Commands.literal("setwarp")
             .requires(source ->
                 source.getPlayer() != null &&
@@ -46,7 +74,7 @@ public class warp {
 
                     } catch (Exception e) {
                         Constants.LOGGER.error("Error while setting the warp!", e);
-                        player.displayClientMessage(Language.getTranslation("commands.teleport_commands.warp.setError", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
+                        player.displayClientMessage(translator.getTranslation("commands.teleport_commands.warp.setError", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
                         throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(net.minecraft.network.chat.Component.literal("Teleport command failed; see server log.")).create();
                     }
                     return 0;
@@ -67,7 +95,7 @@ public class warp {
 
                     } catch (Exception e) {
                         Constants.LOGGER.error("Error while going to the warp!",e);
-                        player.displayClientMessage(Language.getTranslation("commands.teleport_commands.warp.goError", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
+                        player.displayClientMessage(translator.getTranslation("commands.teleport_commands.warp.goError", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
                         throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(net.minecraft.network.chat.Component.literal("Teleport command failed; see server log.")).create();
                     }
                     return 0;
@@ -90,7 +118,7 @@ public class warp {
 
                         } catch (Exception e) {
                             Constants.LOGGER.error("Error while deleting to the warp!", e);
-                            player.displayClientMessage(Language.getTranslation("commands.teleport_commands.warp.deleteError", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
+                            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.warp.deleteError", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
                             throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(net.minecraft.network.chat.Component.literal("Teleport command failed; see server log.")).create();
                         }
                         return 0;
@@ -114,7 +142,7 @@ public class warp {
                                 RenameWarp(player, name, newName, teleportCommands);
                             } catch (Exception e) {
                                 Constants.LOGGER.error("Error while renaming the warp!", e);
-                                player.displayClientMessage(Language.getTranslation("commands.teleport_commands.warp.renameError", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
+                                player.displayClientMessage(translator.getTranslation("commands.teleport_commands.warp.renameError", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
                                 throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(net.minecraft.network.chat.Component.literal("Teleport command failed; see server log.")).create();
                             }
                             return 0;
@@ -132,7 +160,7 @@ public class warp {
 
                     } catch (Exception e) {
                         Constants.LOGGER.error("Error while printing warps!", e);
-                        player.displayClientMessage(Language.getTranslation("commands.teleport_commands.warps.error", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
+                        player.displayClientMessage(translator.getTranslation("commands.teleport_commands.warps.error", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
                         throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(net.minecraft.network.chat.Component.literal("Teleport command failed; see server log.")).create();
                     }
                     return 0;
@@ -140,9 +168,7 @@ public class warp {
         );
     }
 
-
     private void SetWarp(ServerPlayer player, String warpName) throws Exception {
-        System.out.println(warpName);
         warpName = warpName.toLowerCase();
 
         BlockPos blockPos = new BlockPos(player.getBlockX(), player.getBlockY(), player.getBlockZ());
@@ -156,20 +182,20 @@ public class warp {
 
         if (warpExists) {
             // Display error message that the warp already exists
-            player.displayClientMessage(Language.getTranslation("commands.teleport_commands.warp.exists", player).withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.warp.exists", player).withStyle(ChatFormatting.RED), true);
         } else {
             // Display message that the home as been set
-            player.displayClientMessage(Language.getTranslation("commands.teleport_commands.warp.set", player), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.warp.set", player), true);
         }
     }
 
-    private static void GoToWarp(ServerPlayer player, String warpName, TeleportCommands teleportCommands) throws Exception {
+    private void GoToWarp(ServerPlayer player, String warpName, TeleportCommands teleportCommands) throws Exception {
         warpName = warpName.toLowerCase();
 
         // Gets warp
         Optional<NamedLocation> optionalWarp = teleportCommands.storageManager.storage.getWarp(warpName);
         if (optionalWarp.isEmpty()) {
-            player.displayClientMessage(Language.getTranslation("commands.teleport_commands.warp.notFound", player).withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.warp.notFound", player).withStyle(ChatFormatting.RED), true);
             return;
         }
 
@@ -185,7 +211,7 @@ public class warp {
                     warp.getWorldString(),
                     Tools.getWorldIds(teleportCommands.server));
 
-            player.displayClientMessage(Language.getTranslation("commands.teleport_commands.common.worldNotFound", player)
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.common.worldNotFound", player)
                     .withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
 
             return;
@@ -197,18 +223,16 @@ public class warp {
 
         // Check if the player is already at this location (in the same world)
         if (player.blockPosition().equals(teleportBlockPos) && player.level() == warpWorld) {
-            player.displayClientMessage(Language.getTranslation("commands.teleport_commands.warp.goSame", player).withStyle(ChatFormatting.AQUA), true);
-
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.warp.goSame", player).withStyle(ChatFormatting.AQUA), true);
         } else {
             // Teleport the player!
             Vec3 teleportPos = new Vec3(teleportBlockPos.getX() + 0.5, teleportBlockPos.getY(), teleportBlockPos.getZ() + 0.5);
 
-            player.displayClientMessage(Language.getTranslation("commands.teleport_commands.warp.go", player), true);
-            teleportCommands.teleporter.queue(player, warpWorld, teleportPos);
+            teleportCommands.teleporter.queue(player, warpWorld, teleportPos, "commands.teleport_commands.warp.go");
         }
     }
 
-    private static void DeleteWarp(ServerPlayer player, String warpName, TeleportCommands teleportCommands) throws Exception {
+    private void DeleteWarp(ServerPlayer player, String warpName, TeleportCommands teleportCommands) throws Exception {
         warpName = warpName.toLowerCase();
 
         // get the existing warp
@@ -218,21 +242,21 @@ public class warp {
             // Delete the warp
             teleportCommands.storageManager.storage.removeWarp(optionalWarp.get(), teleportCommands.storageManager);
 
-            player.displayClientMessage(Language.getTranslation("commands.teleport_commands.warp.delete", player), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.warp.delete", player), true);
 
         } else {
             // the warp is not found
-            player.displayClientMessage(Language.getTranslation("commands.teleport_commands.warp.notFound", player).withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.warp.notFound", player).withStyle(ChatFormatting.RED), true);
         }
     }
 
-    private static void RenameWarp(ServerPlayer player, String warpName, String newWarpName, TeleportCommands teleportCommands) throws Exception {
+    private void RenameWarp(ServerPlayer player, String warpName, String newWarpName, TeleportCommands teleportCommands) throws Exception {
         warpName = warpName.toLowerCase();
         newWarpName = newWarpName.toLowerCase();
 
         // check if there is no existing warp with the new name
         if (teleportCommands.storageManager.storage.getWarp(newWarpName).isPresent()) {
-            player.displayClientMessage(Language.getTranslation("commands.teleport_commands.common.nameExists", player).withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.common.nameExists", player).withStyle(ChatFormatting.RED), true);
             return;
         }
 
@@ -241,20 +265,20 @@ public class warp {
         if (warpToRename.isPresent()) {
             // set the new name
             warpToRename.get().setName(newWarpName, teleportCommands.storageManager);
-            player.displayClientMessage(Language.getTranslation("commands.teleport_commands.warp.rename", player), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.warp.rename", player), true);
         } else {
             // the warp is not found
-            player.displayClientMessage(Language.getTranslation("commands.teleport_commands.warp.notFound", player).withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.warp.notFound", player).withStyle(ChatFormatting.RED), true);
         }
     }
 
-    private static void PrintWarps(ServerPlayer player, TeleportCommands teleportCommands) throws Exception {
+    private void PrintWarps(ServerPlayer player, TeleportCommands teleportCommands) throws Exception {
         // Get warps
         List<NamedLocation> warps = teleportCommands.storageManager.storage.getWarps();
 
         // Check if there are any warps lol
         if (warps.isEmpty()) {
-            player.displayClientMessage(Language.getTranslation("commands.teleport_commands.warp.homeless", player).withStyle(ChatFormatting.AQUA), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.warp.homeless", player).withStyle(ChatFormatting.AQUA), true);
             return;
         }
 
@@ -262,7 +286,7 @@ public class warp {
 
         // make da message
         message.append(
-            Language.getTranslation("commands.teleport_commands.warps.warps", player)
+            translator.getTranslation("commands.teleport_commands.warps.warps", player)
             .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD)
         );
 
@@ -300,7 +324,7 @@ public class warp {
                         .withStyle(style ->
                             style.withHoverEvent(
                                 new HoverEvent.ShowText(
-                                    Language.getTranslation("commands.teleport_commands.common.hoverCopy", player)
+                                    translator.getTranslation("commands.teleport_commands.common.hoverCopy", player)
                                 )
                             )
                         )
@@ -317,7 +341,7 @@ public class warp {
                         .withStyle(style -> style
                             .withHoverEvent(
                                 new HoverEvent.ShowText(
-                                    Language.getTranslation("commands.teleport_commands.common.hoverCopy", player)
+                                    translator.getTranslation("commands.teleport_commands.common.hoverCopy", player)
                                 )
                             )
                         )
@@ -329,7 +353,7 @@ public class warp {
             // Teleport button
             message
                 .append(Component.literal("     | ").withStyle(ChatFormatting.AQUA))
-                .append(Language.getTranslation("commands.teleport_commands.common.tp", player)
+                .append(translator.getTranslation("commands.teleport_commands.common.tp", player)
                     .withStyle(ChatFormatting.GREEN)
                     .withStyle(style ->
                         style.withClickEvent(
@@ -343,7 +367,7 @@ public class warp {
 
             // Rename and delete buttons if admin
             if (canModify) {
-                message.append(Language.getTranslation("commands.teleport_commands.common.rename", player)
+                message.append(translator.getTranslation("commands.teleport_commands.common.rename", player)
                     .withStyle(ChatFormatting.BLUE)
                     .withStyle(style -> style
                         .withClickEvent(
@@ -354,7 +378,7 @@ public class warp {
                     )
                 )
                 .append(" ")
-                .append(Language.getTranslation("commands.teleport_commands.common.delete", player)
+                .append(translator.getTranslation("commands.teleport_commands.common.delete", player)
                     .withStyle(ChatFormatting.RED)
                     .withStyle(style -> style
                         .withClickEvent(

@@ -53,7 +53,7 @@
   "commands.teleport_commands.tpa.denied": "Richiesta rifiutata",
 
   "commands.teleport_commands.common.teleport": "Teletrasporto in corso",
-  "commands.teleport_commands.common.error": "Errore durante il teletrasporto!",
+  "commands.teleport_commands.common.teleportError": "Errore durante il teletrasporto!",
   "commands.teleport_commands.common.noSafeLocation": "Nessuna posizione sicura trovata!",
   "commands.teleport_commands.common.safetyIsForLosers": "Ti vuoi teletrasportare comunque? (Attenzione, potresti morire!)",
   "commands.teleport_commands.common.forceTeleport": "[Teletrasporto forzato]",
@@ -65,5 +65,6 @@
   "commands.teleport_commands.common.noLocation": "Nessuna posizione trovata!",
   "commands.teleport_commands.common.hoverCopy": "Clicca per copiare!",
   "commands.teleport_commands.common.worldNotFound": "Mondo non trovato!",
-  "commands.teleport_commands.common.nameExists": "Questo nome esiste già!"
+  "commands.teleport_commands.common.nameExists": "Questo nome esiste già!",
+  "commands.teleport_commands.common.executionError": "An error occured while executing this command!\nPlease check the logs or notify an admin."
 }

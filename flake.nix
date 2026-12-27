@@ -22,6 +22,9 @@
         default = pkgs.mkShell {
           packages = with pkgs; [
             jetbrains.jdk-no-jcef-21 # Jetbrains jdk
+            jdt-language-server
+            lombok
+
             just # for the justfile
             flite # Make mc not complain
 

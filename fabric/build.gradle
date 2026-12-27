@@ -10,7 +10,10 @@ dependencies {
         parchment("org.parchmentmc.data:parchment-${parchment_minecraft}:${parchment_version}@zip")
     }
     modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
-//    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api}"
+    //    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api}"
+
+    compileOnly("org.projectlombok:lombok:1.18.48")
+	annotationProcessor("org.projectlombok:lombok:1.18.48")
 }
 
 loom {

@@ -53,7 +53,7 @@
   "commands.teleport_commands.tpa.denied": "Заявка отказана.",
 
   "commands.teleport_commands.common.teleport": "Телепортиране",
-  "commands.teleport_commands.common.error": "Възникна грешка при телепортацията!",
+  "commands.teleport_commands.common.teleportError": "Възникна грешка при телепортацията!",
   "commands.teleport_commands.common.noSafeLocation": "Безопасна зона не бе открита!",
   "commands.teleport_commands.common.safetyIsForLosers": "Телепортиране въпреки това? (Внимание, може да загинеш!)",
   "commands.teleport_commands.common.forceTeleport": "[Телепортиране насила]",
@@ -65,5 +65,6 @@
   "commands.teleport_commands.common.noLocation": "Местоположение не бе намерено!",
   "commands.teleport_commands.common.hoverCopy": "Натисни за копиране!",
   "commands.teleport_commands.common.worldNotFound": "Светът не бе открит!",
-  "commands.teleport_commands.common.nameExists": "Tова име вече съществува!"
+  "commands.teleport_commands.common.nameExists": "Tова име вече съществува!",
+  "commands.teleport_commands.common.executionError": "An error occured while executing this command!\nPlease check the logs or notify an admin."
 }

@@ -6,11 +6,13 @@ import org.quiltmc.qsl.base.api.entrypoint.ModInitializer;
 public class quiltInit implements ModInitializer {
 
     @Override
-    public void onInitialize(ModContainer mod)  {
-        // This code runs as soon as Minecraft is in a mod-load-ready state.
-        // However, some things (like resources) may still be uninitialized.
-        // Proceed with mild caution.
-        TeleportCommands.INSTANCE = new TeleportCommands();
-		TeleportCommands.INSTANCE.modLoader = "Quilt";
+    public void onInitialize(ModContainer mod) {
+        // Only set the mod loader now. The actual mod object is created in
+        // MinecraftServerMixin.runServer when the server starts, so we can safely
+        // tear it down (null it) when the server stops.
+        Constants.modLoader = "Quilt";
+        if (TeleportCommands.INSTANCE == null) {
+            TeleportCommands.INSTANCE = new TeleportCommands();
+        }
     }
 }

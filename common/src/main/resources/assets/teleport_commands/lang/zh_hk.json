@@ -53,7 +53,7 @@
   "commands.teleport_commands.tpa.denied": "請求已遭拒絕",
 
   "commands.teleport_commands.common.teleport": "正在傳送…",
-  "commands.teleport_commands.common.error": "傳送時發生錯誤！",
+  "commands.teleport_commands.common.teleportError": "傳送時發生錯誤！",
   "commands.teleport_commands.common.noSafeLocation": "找不到安全的地點！",
   "commands.teleport_commands.common.safetyIsForLosers": "仍要傳送嗎？ (警告：可能導致危險！)",
   "commands.teleport_commands.common.forceTeleport": "[強制傳送]",
@@ -65,5 +65,6 @@
   "commands.teleport_commands.common.noLocation": "找不到地點！",
   "commands.teleport_commands.common.hoverCopy": "點擊以複製！",
   "commands.teleport_commands.common.worldNotFound": "找不到此世界！",
-  "commands.teleport_commands.common.nameExists": "該名稱已存在！"
+  "commands.teleport_commands.common.nameExists": "該名稱已存在！",
+  "commands.teleport_commands.common.executionError": "An error occured while executing this command!\nPlease check the logs or notify an admin."
 }

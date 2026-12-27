@@ -53,7 +53,7 @@
   "commands.teleport_commands.tpa.denied": "请求已拒绝",
 
   "commands.teleport_commands.common.teleport": "正在传送中",
-  "commands.teleport_commands.common.error": "传送时发生错误!",
+  "commands.teleport_commands.common.teleportError": "传送时发生错误!",
   "commands.teleport_commands.common.noSafeLocation": "没有找到安全位置!",
   "commands.teleport_commands.common.safetyIsForLosers": "仍要传送吗? (警告，会死的哦!)",
   "commands.teleport_commands.common.forceTeleport": "[强制传送]",
@@ -65,5 +65,6 @@
   "commands.teleport_commands.common.noLocation": "找不到位置!",
   "commands.teleport_commands.common.hoverCopy": "点击以复制!",
   "commands.teleport_commands.common.worldNotFound": "没有找到世界!",
-  "commands.teleport_commands.common.nameExists": "该名称已存在!"
+  "commands.teleport_commands.common.nameExists": "该名称已存在!",
+  "commands.teleport_commands.common.executionError": "An error occured while executing this command!\nPlease check the logs or notify an admin."
 }

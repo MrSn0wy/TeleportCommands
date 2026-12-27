@@ -4,6 +4,7 @@ import dev.mrsnowy.teleport_commands.TeleportCommands;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -31,10 +32,21 @@ public class ServerPlayerMixin {
 
     @Inject(method = "hurtServer", at = @At("TAIL"))
     private void onHurt(ServerLevel level, DamageSource source, float amount, CallbackInfoReturnable<Boolean> info) {
-        // It returns true if the player got meaningfully damaged / they weren't immune
-        if (info.getReturnValue()) {
-            ServerPlayer self = (ServerPlayer) (Object) this;
-            TeleportCommands.INSTANCE.teleporter.reportPlayerHurt(self);
+        if (!info.getReturnValue()) {
+            return; // It returns true if the player got meaningfully damaged / they weren't immune
         }
+
+        ServerPlayer self = (ServerPlayer) (Object) this;
+
+        boolean gotDamaged = !info.getReturnValue();
+        boolean byPlayer = source.getEntity() instanceof ServerPlayer;
+        boolean byEntity = source.getEntity() != null;
+        boolean byEnvironment = !byEntity;
+
+        if (!byEntity) {
+            return; // Skip environment damage
+        }
+
+        TeleportCommands.INSTANCE.teleporter.reportPlayerHurt(self, gotDamaged, byPlayer, byEnvironment);
     }
 }

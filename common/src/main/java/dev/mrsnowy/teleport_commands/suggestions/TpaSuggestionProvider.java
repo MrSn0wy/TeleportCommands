@@ -16,9 +16,11 @@ import java.util.concurrent.CompletableFuture;
 
 public class TpaSuggestionProvider implements SuggestionProvider<CommandSourceStack> {
     private final tpa tpaInstance;
+    private final boolean isIncoming;
 
-    public TpaSuggestionProvider(tpa tpaInstance) {
+    public TpaSuggestionProvider(tpa tpaInstance, boolean isIncoming) {
         this.tpaInstance = tpaInstance;
+        this.isIncoming = isIncoming;
     }
 
     @Override
@@ -26,16 +28,29 @@ public class TpaSuggestionProvider implements SuggestionProvider<CommandSourceSt
         try {
             ServerPlayer player = context.getSource().getPlayerOrException();
 
-            List<tpa.tpaArrayClass> playerTpaList = tpaInstance.tpaList.stream()
-                    .filter(tpa -> Objects.equals(player.getStringUUID(), tpa.RecPlayer))
+            List<tpa.tpaRequest> playerTpaList = null;
+
+            if (isIncoming) {
+                playerTpaList = tpaInstance.tpaList.stream()
+                    .filter(tpa -> Objects.equals(player.getUUID(), tpa.RecvPlayer))
                     .toList();
+            } else {
+                playerTpaList = tpaInstance.tpaList.stream()
+                    .filter(tpa -> Objects.equals(player.getUUID(), tpa.RequestingPlayer))
+                    .toList();
+            }
 
-            for (tpa.tpaArrayClass tpaEntry : playerTpaList) {
+            for (tpa.tpaRequest tpaEntry : playerTpaList) {
+                ServerPlayer targetPlayer = null;
 
-                Optional<String> recPlayerName = Optional.ofNullable(context.getSource().getServer().getPlayerList().getPlayer(UUID.fromString(tpaEntry.InitPlayer)).getName().getString());
+                if (isIncoming) {
+                    targetPlayer = context.getSource().getServer().getPlayerList().getPlayer(tpaEntry.RequestingPlayer);
+                } else {
+                    targetPlayer = context.getSource().getServer().getPlayerList().getPlayer(tpaEntry.RecvPlayer);
+                }
 
-                if (recPlayerName.isPresent()) {
-                    builder.suggest(recPlayerName.get());
+                if (targetPlayer != null) {
+                    builder.suggest(targetPlayer.getName().getString());
                 }
             }
 

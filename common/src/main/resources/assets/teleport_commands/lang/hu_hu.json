@@ -53,7 +53,7 @@
   "commands.teleport_commands.tpa.denied": "Elutasítva",
 
   "commands.teleport_commands.common.teleport": "Utazás",
-  "commands.teleport_commands.common.error": "Hiba történt a teleportálással!",
+  "commands.teleport_commands.common.teleportError": "Hiba történt a teleportálással!",
   "commands.teleport_commands.common.noSafeLocation": "Nem találtunk biztonságos helyet!",
   "commands.teleport_commands.common.safetyIsForLosers": "Biztos teleportálsz?",
   "commands.teleport_commands.common.forceTeleport": "[Teleportálás mindenképp]",
@@ -65,5 +65,6 @@
   "commands.teleport_commands.common.noLocation": "Nem található a koordináta",
   "commands.teleport_commands.common.hoverCopy": "Click to copy!",
   "commands.teleport_commands.common.worldNotFound": "World not found!",
-  "commands.teleport_commands.common.nameExists": "That name already exists!"
+  "commands.teleport_commands.common.nameExists": "That name already exists!",
+  "commands.teleport_commands.common.executionError": "An error occured while executing this command!\nPlease check the logs or notify an admin."
 }

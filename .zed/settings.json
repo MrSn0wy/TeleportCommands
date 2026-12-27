@@ -1,3 +1,11 @@
 {
-  "format_on_save": "modifications"
+  // I hate this formatting
+  "format_on_save": "off",
+  "lsp": {
+    "jdtls": {
+      "settings": {
+        "lombok_support": true,
+      },
+    },
+  },
 }

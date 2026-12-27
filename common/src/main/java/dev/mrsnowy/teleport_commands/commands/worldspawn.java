@@ -1,31 +1,61 @@
 package dev.mrsnowy.teleport_commands.commands;
 
+import static dev.mrsnowy.teleport_commands.utils.Tools.getSafeBlockPos;
+import static net.minecraft.commands.Commands.argument;
+
+import java.util.Optional;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+
 import dev.mrsnowy.teleport_commands.Constants;
 import dev.mrsnowy.teleport_commands.TeleportCommands;
+import dev.mrsnowy.teleport_commands.common.TeleportCommand;
+import dev.mrsnowy.teleport_commands.storage.ConfigManager;
 import dev.mrsnowy.teleport_commands.utils.Tools;
+import dev.mrsnowy.teleport_commands.utils.Translator;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.Objects;
-import java.util.Optional;
+public class worldspawn implements TeleportCommand{
+    TeleportCommands teleportCommands;
+    Translator translator;
 
-import static dev.mrsnowy.teleport_commands.utils.Language.getTranslation;
-import static dev.mrsnowy.teleport_commands.utils.Tools.*;
-import static net.minecraft.commands.Commands.argument;
+    @Override
+	public String getName() {
+		return "worldspawn";
+	}
 
-import static net.minecraft.world.level.Level.OVERWORLD;
+	@Override
+	public String getDescription() {
+	    return "Teleports you to the world spawn";
+	}
 
-public class worldspawn {
+	@Override
+	public boolean isEnabled(ConfigManager configManager) {
+		return configManager.config.commands.worldSpawn.isEnabled();
+	}
 
-    public static void register(CommandDispatcher<CommandSourceStack> commandDispatcher) {
-        commandDispatcher.register(Commands.literal(TeleportCommands.INSTANCE.configManager.config.worldSpawn.getCommand())
+	@Override
+	public void setEnabled(boolean enabled, ConfigManager configManager, MinecraftServer server) {
+	    configManager.config.commands.worldSpawn.setEnabled(enabled, configManager, server);
+	}
+
+    public worldspawn(TeleportCommands teleportCommands) {
+        this.teleportCommands = teleportCommands;
+        this.translator = teleportCommands.translator;
+    }
+
+    @Override
+    public void register(CommandDispatcher<CommandSourceStack> commandDispatcher) {
+        commandDispatcher.register(Commands.literal(teleportCommands.configManager.config.commands.worldSpawn.getCommand())
                 .requires(source -> source.getPlayer() != null)
                 .executes(context -> {
                     final ServerPlayer player = context.getSource().getPlayerOrException();
@@ -35,8 +65,8 @@ public class worldspawn {
 
                     } catch (Exception error) {
                         Constants.LOGGER.error("Error while going to the worldspawn! => ", error);
-                        player.displayClientMessage(getTranslation("commands.teleport_commands.common.error", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
-                        throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(net.minecraft.network.chat.Component.literal("Teleport command failed; see server log.")).create();
+                        // player.displayClientMessage(getTranslation("commands.teleport_commands.common.teleportError", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
+                        throw new SimpleCommandExceptionType(translator.getTranslation("commands.teleport_commands.common.executionError", player)).create();
                     }
                     return 0;
                 })
@@ -48,22 +78,26 @@ public class worldspawn {
 
                             try {
                                 toWorldSpawn(player, safety);
-
                             } catch (Exception error) {
                                 Constants.LOGGER.error("Error while going to the worldspawn! => ", error);
-                                player.displayClientMessage(getTranslation("commands.teleport_commands.common.error", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
-                                throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(net.minecraft.network.chat.Component.literal("Teleport command failed; see server log.")).create();
+                                throw new SimpleCommandExceptionType(translator.getTranslation("commands.teleport_commands.common.executionError", player)).create();
                             }
                             return 0;
                         })));
-
-
     }
 
-    private static void toWorldSpawn(ServerPlayer player, boolean safetyDisabled) throws NullPointerException {
-        // todo! make the dimension customizable
-        ServerLevel world = player.server.getLevel(OVERWORLD);
-        BlockPos worldSpawn = Objects.requireNonNull(world,"Overworld cannot be null!").getSharedSpawnPos();
+    private void toWorldSpawn(ServerPlayer player, boolean safetyDisabled) throws Exception {
+        String worldId = teleportCommands.configManager.config.commands.worldSpawn.getWorld_id();
+
+        ServerLevel world = Tools.getWorldLevel(player.server, worldId).orElse(null);
+        if (world == null) {
+            String errorString = String.format("The configured world_id \"%s\" of WorldSpawn is not a valid world!", worldId);
+
+            Constants.LOGGER.error(errorString);
+            throw new Exception(errorString);
+        }
+
+        BlockPos worldSpawn = world.getSharedSpawnPos();
 
         if (!safetyDisabled) {
             Optional<BlockPos> teleportData = getSafeBlockPos(worldSpawn, world);
@@ -73,25 +107,23 @@ public class worldspawn {
 
                 // check if the player is already at this location
                 if (player.blockPosition().equals(safeBlockPos) && player.level() == world) {
-
-                    player.displayClientMessage(getTranslation("commands.teleport_commands.worldspawn.same", player).withStyle(ChatFormatting.AQUA), true);
+                    player.displayClientMessage(translator.getTranslation("commands.teleport_commands.worldspawn.same", player).withStyle(ChatFormatting.AQUA), true);
                 } else {
+                    // add 0.5 to center it in the middle :P
                     Vec3 teleportPos = new Vec3(safeBlockPos.getX() + 0.5, safeBlockPos.getY(), safeBlockPos.getZ() + 0.5);
-                    TeleportCommands.INSTANCE.teleporter.queue(player, world, teleportPos, "commands.teleport_commands.worldspawn.go");
+                    teleportCommands.teleporter.queue(player, world, teleportPos, "commands.teleport_commands.worldspawn.go");
                 }
-
             } else {
-                Tools.sendSafetyWarning(player, "/" + TeleportCommands.INSTANCE.configManager.config.worldSpawn.getCommand() + " true");
+                Tools.sendSafetyWarning(player, "/" + teleportCommands.configManager.config.commands.worldSpawn.getCommand() + " true", translator);
             }
-
         } else {
 
             if (player.blockPosition().equals(worldSpawn) && player.level() == world) {
-
-                player.displayClientMessage(getTranslation("commands.teleport_commands.worldspawn.same", player).withStyle(ChatFormatting.AQUA), true);
+                player.displayClientMessage(translator.getTranslation("commands.teleport_commands.worldspawn.same", player).withStyle(ChatFormatting.AQUA), true);
             } else {
+                // add 0.5 to center it in the middle :P
                 Vec3 teleportPos = new Vec3(worldSpawn.getX() + 0.5, worldSpawn.getY(), worldSpawn.getZ() + 0.5);
-                TeleportCommands.INSTANCE.teleporter.queue(player, world, teleportPos, "commands.teleport_commands.worldspawn.go");
+                teleportCommands.teleporter.queue(player, world, teleportPos, "commands.teleport_commands.worldspawn.go");
             }
         }
     }

@@ -3,6 +3,7 @@ package dev.mrsnowy.teleport_commands.utils;
 import java.util.*;
 import java.util.stream.StreamSupport;
 
+import dev.mrsnowy.teleport_commands.Constants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.ClickEvent;
@@ -10,9 +11,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-
-import static dev.mrsnowy.teleport_commands.utils.Language.getTranslation;
-
 
 public class Tools {
     private static final Set<String> unsafeCollisionFreeBlocks = Set.of("block.minecraft.lava", "block.minecraft.flowing_lava", "block.minecraft.end_portal", "block.minecraft.end_gateway","block.minecraft.fire", "block.minecraft.soul_fire", "block.minecraft.powder_snow", "block.minecraft.nether_portal");
@@ -60,23 +58,25 @@ public class Tools {
         }
     }
 
-    public static void sendSafetyWarning(ServerPlayer player, String command) {
+    public static void sendSafetyWarning(ServerPlayer player, String command, Translator translator) {
         // asks the player if they want to teleport anyway
         player.displayClientMessage(
-                Component.empty()
-                        .append(getTranslation("commands.teleport_commands.common.noSafeLocation", player)
-                                .withStyle(ChatFormatting.RED, ChatFormatting.BOLD)
-                        )
-                        .append("\n")
-                        .append(getTranslation("commands.teleport_commands.common.safetyIsForLosers", player)
-                                .withStyle(ChatFormatting.WHITE)
-                        )
-                        .append("\n")
-                        .append(getTranslation("commands.teleport_commands.common.forceTeleport", player)
-                                .withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.BOLD)
-                                .withStyle(style -> style.withClickEvent(new ClickEvent.RunCommand(command)))
-                        )
-                        .append("\n"), false);
+            Component.empty()
+                .append(translator.getTranslation("commands.teleport_commands.common.noSafeLocation", player)
+                    .withStyle(ChatFormatting.RED, ChatFormatting.BOLD)
+                )
+                .append("\n")
+                .append(translator.getTranslation("commands.teleport_commands.common.safetyIsForLosers", player)
+                    .withStyle(ChatFormatting.WHITE)
+                )
+                .append("\n")
+                .append(translator.getTranslation("commands.teleport_commands.common.forceTeleport", player)
+                    .withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.BOLD)
+                    .withStyle(style -> style.withClickEvent(new ClickEvent.RunCommand(command)))
+                )
+                .append("\n"),
+                false
+        );
     }
 
     // Gets the ids of all the worlds
@@ -86,6 +86,12 @@ public class Tools {
                 .toList();
     }
 
+    // Returns a ServerLevel based on a string
+    public static Optional<ServerLevel> getWorldLevel(MinecraftServer server, String worldString) {
+        return StreamSupport.stream(server.getAllLevels().spliterator(), false ) // woa, this looks silly
+            .filter(level -> Objects.equals( level.dimension().location().toString(), worldString ))
+            .findFirst();
+    }
 
     // checks if a BlockPos is safe, used by the teleportSafetyChecker.
     private static boolean isBlockPosSafe(BlockPos bottomPlayer, ServerLevel world) {
@@ -114,7 +120,10 @@ public class Tools {
 
     /// This function reloads "reloadable resources" which includes commands
     public static void reloadResources(MinecraftServer server) {
-        Collection<String> collection = server.getPackRepository().getSelectedIds();
-        server.reloadResources(collection);
+        Collection<String> selectedIds = server.getPackRepository().getSelectedIds();
+        server.reloadResources(selectedIds).exceptionally(error -> {
+            Constants.LOGGER.warn("Failed to execute reload", error);
+            return null;
+        });
     }
 }

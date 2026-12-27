@@ -10,8 +10,12 @@ public class neoforgeInit {
         // This method is invoked by the NeoForge mod loader when it is ready
         // to load your mod. You can access NeoForge and Common code in this
         // project.
-        TeleportCommands.INSTANCE = new TeleportCommands();
-		TeleportCommands.INSTANCE.modLoader = "NeoForge";
+        // Only set the mod loader now. The actual mod object is created in
+        // MinecraftServerMixin.runServer when the server starts, so we can safely
+        // tear it down (null it) when the server stops.
+        Constants.modLoader = "NeoForge";
+        if (TeleportCommands.INSTANCE == null) {
+            TeleportCommands.INSTANCE = new TeleportCommands();
+        }
     }
 }
-

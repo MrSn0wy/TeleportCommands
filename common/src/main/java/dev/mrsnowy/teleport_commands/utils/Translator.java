@@ -5,6 +5,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.mrsnowy.teleport_commands.Constants;
 import dev.mrsnowy.teleport_commands.TeleportCommands;
+import dev.mrsnowy.teleport_commands.storage.ConfigManager;
+
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -16,17 +18,24 @@ import java.util.regex.Pattern;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
-public class Language {
+public class Translator {
     /// The JsonObject might be null if there is no language found!
     record languageObject(@Nullable JsonObject jsonObject, int lastUsedTick) {}
 
-    private static final Map<String, languageObject> LANGUAGE_CACHE = new HashMap<>();
+    private final Map<String, languageObject> LANGUAGE_CACHE = new HashMap<>();
     private static final Pattern NUMBER_PATTERN = Pattern.compile("%(\\d+)%");
 
+    private final ConfigManager configManager;
+
+    public Translator(ConfigManager configManager) {
+        this.configManager = configManager;
+    }
+
     /// Attempts to retrieve the JSON for the language from the cache, otherwise it reads the file and then caches it in memory.
-    private static @Nullable JsonObject getLanguageJson(String language) {
+    private @Nullable JsonObject getLanguageJson(String language) {
         int currentTick = TeleportCommands.INSTANCE.server.getTickCount();
 
         if (LANGUAGE_CACHE.containsKey(language)) {
@@ -59,7 +68,7 @@ public class Language {
     record TranslationResult(@Nullable String value, @Nullable String error) {}
 
     /// Gets the translation from a key of a language
-    private static TranslationResult getRawTranslation(
+    private TranslationResult getRawTranslation(
         String language,
         String key
     ) {
@@ -84,9 +93,16 @@ public class Language {
         }
     }
 
+    // Small record to more easily move a pending translation request around without requiring 30 types xD
+    record TranslationRequest(String key, ServerPlayer player, MutableComponent... args) {}
+
+    public MutableComponent getTranslation(TranslationRequest translationRequest) {
+        return getTranslation(translationRequest.key(), translationRequest.player(), translationRequest.args());
+    }
+
     // Gets the translated text for each player based on their language,
     // this is fully server side and actually works (UNLIKE MOJANG'S TRANSLATED KEY'S WHICH ARE CLIENT SIDE) (I'm not mad, I swear!)
-    public static MutableComponent getTranslation(
+    public MutableComponent getTranslation(
         String key,
         ServerPlayer player,
         MutableComponent... args
@@ -147,11 +163,13 @@ public class Language {
     }
 
     /// Cleans languages out of the cache if they haven't been used for some time.
-    // TODO! hook this up!
-    public static void cacheCleaner(int currentTick, int tps) {
+    public void tick(MinecraftServer server) {
+        int currentTick = server.getTickCount();
+        float tps = server.tickRateManager().tickrate();
+
         LANGUAGE_CACHE.entrySet().removeIf(entry -> {
-            // Unloads after 5 minutes TODO! make this configurable
-            if (entry.getValue().lastUsedTick + (300 * tps) < currentTick) {
+            // Unload the language file after a configurable amount of time
+            if (entry.getValue().lastUsedTick + (configManager.config.main.getTranslationTimeoutTicks() * tps) < currentTick) {
                 return true;
             }
             return false;

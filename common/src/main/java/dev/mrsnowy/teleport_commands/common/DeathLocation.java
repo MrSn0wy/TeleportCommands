@@ -8,41 +8,27 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.StreamSupport;
 
+import lombok.Getter;
+import lombok.Setter;
+
 public class DeathLocation {
-    private BlockPos pos;
-    private String world;
+    // note to self: we use @setter here since these aren't gonna be saved :3
+    @Getter @Setter
+    private BlockPos blockPos;
+    @Getter @Setter
+    private String worldString;
 
     public DeathLocation(BlockPos pos, String world) {
-        this.pos = pos;
-        this.world = world;
+        this.blockPos = pos;
+        this.worldString = world;
     }
 
     // -----
 
-    public BlockPos getBlockPos() {
-        return pos;
-    }
-
-    // maybe add getX getY and getZ? todo!
-
-    public String getWorldString() {
-        return world;
-    }
-
     // function to quickly filter the worlds and get the ServerLevel for the string
     public Optional<ServerLevel> getWorld(MinecraftServer server) {
         return StreamSupport.stream(server.getAllLevels().spliterator(), false ) // woa, this looks silly
-            .filter(level -> Objects.equals( level.dimension().location().toString(), this.world ))
+            .filter(level -> Objects.equals( level.dimension().location().toString(), this.worldString ))
             .findFirst();
-    }
-
-    // ----- note to self: these don't need to be saved since this class isn't a part of the storage :3
-
-    public void setBlockPos(BlockPos pos) {
-        this.pos = pos;
-    }
-
-    public void setWorld(String world) {
-        this.world = world;
     }
 }

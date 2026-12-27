@@ -14,17 +14,16 @@ public class DeathLocationStorage {
         return Optional.ofNullable(deathLocations.get(uuid));
     }
 
-    public void removeDeathLocation(String uuid, DeathLocation expected) {
-        deathLocations.remove(uuid, expected);
+    public void removeDeathLocation(String uuid, DeathLocation deathLocation) {
+        deathLocations.remove(uuid, deathLocation);
     }
 
     // updates the deathLocation of a player, if there is no existing entry it will create a new deathLocation.
     public void setDeathLocation(String uuid, BlockPos pos, String world) {
-
         deathLocations.put(uuid, new DeathLocation(pos, world));
     }
 
-//    public void clearDeathLocations() {
-//        deathLocations.clear();
-//    }
+    // public void clearDeathLocations() {
+    //     deathLocations.clear();
+    // }
 }

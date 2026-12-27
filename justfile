@@ -9,9 +9,6 @@ clean:
 mergeJars:
     ./gradlew mergeJars
 
-ide:
-    nohup idea ./ >/dev/null 2>&1 &
-
 fabricClient:
     ./gradlew :fabric:runClient
 

@@ -1,6 +1,7 @@
 package dev.mrsnowy.teleport_commands.common;
 
 import dev.mrsnowy.teleport_commands.storage.StorageManager;
+import lombok.Getter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -9,10 +10,16 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.StreamSupport;
 
+// We dont use blockpos here, since this one gets serialized to json.
+// Any changes here are not adviced and will break the storage file.
 public class NamedLocation {
+    @Getter
     private String name;
+    @Getter
     private final int x;
+    @Getter
     private final int y;
+    @Getter
     private final int z;
     private final String world;
 
@@ -26,24 +33,8 @@ public class NamedLocation {
 
     // -----
 
-    public String getName() {
-        return this.name;
-    }
-
     public BlockPos getBlockPos() {
          return new BlockPos(this.x, this.y, this.z);
-    }
-
-    public int getX() {
-        return this.x;
-    }
-
-    public int getY() {
-        return this.y;
-    }
-
-    public int getZ() {
-        return this.z;
     }
 
     // Return the world id as a string
@@ -60,8 +51,8 @@ public class NamedLocation {
 
     // -----
 
-    public void setName(String name, StorageManager storageManager) throws Exception {
+    public void setName(String name, StorageManager storageManager) {
         this.name = name;
-        storageManager.StorageSaver();
+        storageManager.anyChanges = true;
     }
 }

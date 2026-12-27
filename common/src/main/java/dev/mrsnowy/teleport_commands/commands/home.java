@@ -2,17 +2,22 @@ package dev.mrsnowy.teleport_commands.commands;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+
 import dev.mrsnowy.teleport_commands.Constants;
 import dev.mrsnowy.teleport_commands.TeleportCommands;
+import dev.mrsnowy.teleport_commands.storage.ConfigManager;
 import dev.mrsnowy.teleport_commands.storage.StorageManager;
 import dev.mrsnowy.teleport_commands.common.NamedLocation;
 import dev.mrsnowy.teleport_commands.common.Player;
+import dev.mrsnowy.teleport_commands.common.TeleportCommand;
 import dev.mrsnowy.teleport_commands.suggestions.HomeSuggestionProvider;
 
 import java.util.List;
 import java.util.Optional;
 
 import dev.mrsnowy.teleport_commands.utils.Tools;
+import dev.mrsnowy.teleport_commands.utils.Translator;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -21,20 +26,40 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
-import static dev.mrsnowy.teleport_commands.utils.Language.getTranslation;
 import static net.minecraft.commands.Commands.argument;
 
-public class home {
+public class home implements TeleportCommand {
     TeleportCommands teleportCommands;
+    StorageManager storageManager;
+    Translator translator;
 
+   	@Override
+	public String getName() {
+		return "home";
+	}
 
-    public home(CommandDispatcher<CommandSourceStack> commandDispatcher, TeleportCommands teleportCommands) {
-        this.teleportCommands = teleportCommands;
+	@Override
+	public String getDescription() {
+		return "Homes are player specific locations that only that player can teleport to.";
+	}
 
+	@Override
+	public boolean isEnabled(ConfigManager configManager) {
+	    return configManager.config.commands.home.isEnabled();
+	}
+
+	@Override
+	public void setEnabled(boolean enabled, ConfigManager configManager, MinecraftServer server) {
+	    configManager.config.commands.home.setEnabled(enabled, configManager, server);
+	}
+
+	@Override
+	public void register(CommandDispatcher<CommandSourceStack> commandDispatcher) {
         commandDispatcher.register(Commands.literal("sethome")
                 .requires(source -> source.getPlayer() != null)
                 .then(argument("name", StringArgumentType.string())
@@ -43,11 +68,11 @@ public class home {
                             final ServerPlayer player = context.getSource().getPlayerOrException();
 
                             try {
-                                SetHome(player, name, teleportCommands.storageManager);
+                                SetHome(player, name);
 
                             } catch (Exception e) {
                                 Constants.LOGGER.error("Error while setting a home! => ", e);
-                                player.displayClientMessage(getTranslation("commands.teleport_commands.home.setError", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
+                                player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.setError", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
                                 throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(net.minecraft.network.chat.Component.literal("Teleport command failed; see server log.")).create();
                             }
                             return 0;
@@ -60,11 +85,11 @@ public class home {
                     final ServerPlayer player = context.getSource().getPlayerOrException();
 
                     try {
-                        GoHome(player, "", teleportCommands);
+                        GoHome(player, "");
 
                     } catch (Exception e) {
                         Constants.LOGGER.error("Error while going home! => ", e);
-                        player.displayClientMessage(getTranslation("commands.teleport_commands.home.goError", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
+                        player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.goError", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
                         throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(net.minecraft.network.chat.Component.literal("Teleport command failed; see server log.")).create();
                     }
                     return 0;
@@ -77,12 +102,12 @@ public class home {
                             final ServerPlayer player = context.getSource().getPlayerOrException();
 
                             try {
-                                GoHome(player, name, teleportCommands);
+                                GoHome(player, name);
 
                             } catch (Exception e) {
                                 Constants.LOGGER.error("Error while going to a specific home! => ", e);
-                                player.displayClientMessage(getTranslation("commands.teleport_commands.home.goError", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
-                                throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(net.minecraft.network.chat.Component.literal("Teleport command failed; see server log.")).create();
+                                player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.goError", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
+                                throw new SimpleCommandExceptionType(translator.getTranslation("commands.teleport_commands.common.executionError", player)).create();
                             }
                             return 0;
                         })));
@@ -96,13 +121,12 @@ public class home {
                             final ServerPlayer player = context.getSource().getPlayerOrException();
 
                             try {
-                                DeleteHome(player, name, teleportCommands.storageManager);
+                                DeleteHome(player, name);
 
                             } catch (Exception e) {
                                 Constants.LOGGER.error("Error while deleting a home! => ", e);
-                                player.displayClientMessage(getTranslation("commands.teleport_commands.home.deleteError", player)
-                                        .withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
-                                throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(net.minecraft.network.chat.Component.literal("Teleport command failed; see server log.")).create();
+                                player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.deleteError", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
+                                throw new SimpleCommandExceptionType(translator.getTranslation("commands.teleport_commands.common.executionError", player)).create();
                             }
                             return 0;
                         })));
@@ -118,13 +142,12 @@ public class home {
                                     final ServerPlayer player = context.getSource().getPlayerOrException();
 
                                     try {
-                                        RenameHome(player, name, newName, teleportCommands.storageManager);
+                                        RenameHome(player, name, newName);
 
                                     } catch (Exception e) {
                                         Constants.LOGGER.error("Error while renaming a home! => ", e);
-                                        player.displayClientMessage(getTranslation("commands.teleport_commands.home.renameError", player)
-                                                .withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
-                                        throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(net.minecraft.network.chat.Component.literal("Teleport command failed; see server log.")).create();
+                                        player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.renameError", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
+                                        throw new SimpleCommandExceptionType(translator.getTranslation("commands.teleport_commands.common.executionError", player)).create();
                                     }
                                     return 0;
                                 }))));
@@ -138,12 +161,12 @@ public class home {
                             final ServerPlayer player = context.getSource().getPlayerOrException();
 
                             try {
-                                SetDefaultHome(player, name, teleportCommands.storageManager);
+                                SetDefaultHome(player, name);
 
                             } catch (Exception e) {
                                 Constants.LOGGER.error("Error while setting the default home! => ", e);
-                                player.displayClientMessage(getTranslation("commands.teleport_commands.home.defaultError", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
-                                throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(net.minecraft.network.chat.Component.literal("Teleport command failed; see server log.")).create();
+                                player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.defaultError", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
+                                throw new SimpleCommandExceptionType(translator.getTranslation("commands.teleport_commands.common.executionError", player)).create();
                             }
                             return 0;
                         })));
@@ -152,30 +175,40 @@ public class home {
                 .requires(source -> source.getPlayer() != null)
                 .executes(context -> {
                     final ServerPlayer player = context.getSource().getPlayerOrException();
-
                     try {
-                        PrintHomes(player, teleportCommands.storageManager);
+                        PrintHomes(player);
 
                     } catch (Exception e) {
                         Constants.LOGGER.error("Error while printing the homes! => ", e);
-                        player.displayClientMessage(getTranslation("commands.teleport_commands.homes.error", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
-                        throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(net.minecraft.network.chat.Component.literal("Teleport command failed; see server log.")).create();
+                        player.displayClientMessage(translator.getTranslation("commands.teleport_commands.homes.error", player).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
+                        throw new SimpleCommandExceptionType(translator.getTranslation("commands.teleport_commands.common.executionError", player)).create();
                     }
                     return 0;
                 }));
+	}
+
+
+	// -----
+
+    public home(TeleportCommands teleportCommands) {
+        this.teleportCommands = teleportCommands;
+        this.translator = teleportCommands.translator;
+        this.storageManager = teleportCommands.storageManager;
     }
 
-
-    // -----
-
     // Adds a new home to the homeList of a player
-    private static void SetHome(ServerPlayer player, String homeName, StorageManager storageManager) throws Exception {
+    private void SetHome(ServerPlayer player, String homeName ) throws Exception {
         homeName = homeName.toLowerCase();
         BlockPos blockPos = player.blockPosition();
         String worldString = player.serverLevel().dimension().location().toString();
 
         // Gets the player's storage and creates it if it doesn't exist
         Player playerStorage = storageManager.storage.addPlayer(player.getStringUUID());
+
+        if (playerStorage.getHomes().size() >= teleportCommands.configManager.config.commands.home.getPlayerMaximum()) {
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.tooMany", player).withStyle(ChatFormatting.RED), true);
+            return;
+        }
 
         // Create the NamedLocation
         NamedLocation warp = new NamedLocation(homeName, blockPos, worldString);
@@ -185,7 +218,7 @@ public class home {
 
         if (homeExists) {
             // Display error message that the home already exists
-            player.displayClientMessage(getTranslation("commands.teleport_commands.home.exists", player).withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.exists", player).withStyle(ChatFormatting.RED), true);
 
         } else {
             // Set it as the default if there are no other homes
@@ -194,18 +227,18 @@ public class home {
             }
 
             // Display message that the home has been set
-            player.displayClientMessage(getTranslation("commands.teleport_commands.home.set", player), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.set", player), true);
         }
     }
 
     // Teleports the player to the home. It will go to the defaultHome if homeName is empty
-    private static void GoHome(ServerPlayer player, String homeName, TeleportCommands teleportCommands) throws Exception {
+    private void GoHome(ServerPlayer player, String homeName) throws Exception {
         homeName = homeName.toLowerCase();
 
         // Get player storage
-        Optional<Player> optionalPlayerStorage = teleportCommands.storageManager.storage.getPlayer(player.getStringUUID());
+        Optional<Player> optionalPlayerStorage = storageManager.storage.getPlayer(player.getStringUUID());
         if (optionalPlayerStorage.isEmpty()) {
-            player.displayClientMessage(getTranslation("commands.teleport_commands.home.homeless", player).withStyle(ChatFormatting.AQUA), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.homeless", player).withStyle(ChatFormatting.AQUA), true);
             return;
         }
 
@@ -217,7 +250,7 @@ public class home {
 
             if (defaultHome.isEmpty()) {
                 // No default home set!
-                player.displayClientMessage(getTranslation("commands.teleport_commands.home.defaultNone", player).withStyle(ChatFormatting.AQUA), true);
+                player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.defaultNone", player).withStyle(ChatFormatting.AQUA), true);
 
                 return;
             } else {
@@ -228,7 +261,7 @@ public class home {
         // Get the home (if it exists)
         Optional<NamedLocation> optionalHome = playerStorage.getHome(homeName);
         if (optionalHome.isEmpty()) {
-            player.displayClientMessage(getTranslation("commands.teleport_commands.home.notFound", player).withStyle(ChatFormatting.AQUA), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.notFound", player).withStyle(ChatFormatting.AQUA), true);
             return;
         }
 
@@ -244,7 +277,7 @@ public class home {
                     home.getWorldString(),
                     Tools.getWorldIds(teleportCommands.server));
 
-            player.displayClientMessage(getTranslation("commands.teleport_commands.common.worldNotFound", player)
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.common.worldNotFound", player)
                     .withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
 
             return;
@@ -256,24 +289,23 @@ public class home {
 
         // Check if the player is already at this location (in the same world)
         if (player.blockPosition().equals(teleportBlockPos) && player.level() == homeWorld) {
-            player.displayClientMessage(getTranslation("commands.teleport_commands.home.goSame", player).withStyle(ChatFormatting.AQUA), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.goSame", player).withStyle(ChatFormatting.AQUA), true);
 
         } else {
             // Teleport the player!
             Vec3 teleportPos = new Vec3(teleportBlockPos.getX() + 0.5, teleportBlockPos.getY(), teleportBlockPos.getZ() + 0.5);
 
-            player.displayClientMessage(getTranslation("commands.teleport_commands.home.go", player), true);
-            teleportCommands.teleporter.queue(player, homeWorld, teleportPos);
+            teleportCommands.teleporter.queue(player, homeWorld, teleportPos, "commands.teleport_commands.home.go");
         }
     }
 
-    private static void DeleteHome(ServerPlayer player, String homeName, StorageManager storageManager) throws Exception {
+    private void DeleteHome(ServerPlayer player, String homeName) throws Exception {
         homeName = homeName.toLowerCase();
 
         // Gets player storage
         Optional<Player> optionalPlayerStorage = storageManager.storage.getPlayer(player.getStringUUID());
         if (optionalPlayerStorage.isEmpty()) {
-            player.displayClientMessage(getTranslation("commands.teleport_commands.home.homeless", player).withStyle(ChatFormatting.AQUA), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.homeless", player).withStyle(ChatFormatting.AQUA), true);
             return;
         }
 
@@ -282,7 +314,7 @@ public class home {
         // Get the home from the player
         Optional<NamedLocation> optionalHome = playerStorage.getHome(homeName);
         if (optionalHome.isEmpty()) {
-            player.displayClientMessage(getTranslation("commands.teleport_commands.home.notFound", player).withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.notFound", player).withStyle(ChatFormatting.RED), true);
             return;
         }
 
@@ -296,17 +328,17 @@ public class home {
             // todo! maybe ask the player if they want to set a new default home? :3
         }
 
-        player.displayClientMessage(getTranslation("commands.teleport_commands.home.delete", player), true);
+        player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.delete", player), true);
     }
 
-    private static void RenameHome(ServerPlayer player, String homeName, String newHomeName, StorageManager storageManager) throws Exception {
+    private void RenameHome(ServerPlayer player, String homeName, String newHomeName ) throws Exception {
         homeName = homeName.toLowerCase();
         newHomeName = newHomeName.toLowerCase();
 
         // Gets player storage
         Optional<Player> optionalPlayerStorage = storageManager.storage.getPlayer(player.getStringUUID());
         if (optionalPlayerStorage.isEmpty()) {
-            player.displayClientMessage(getTranslation("commands.teleport_commands.home.homeless", player).withStyle(ChatFormatting.AQUA), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.homeless", player).withStyle(ChatFormatting.AQUA), true);
             return;
         }
 
@@ -314,14 +346,14 @@ public class home {
 
         // Check if there already is a home with the new name
         if (playerStorage.getHome(newHomeName).isPresent()) {
-            player.displayClientMessage(getTranslation("commands.teleport_commands.common.nameExists", player).withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.common.nameExists", player).withStyle(ChatFormatting.RED), true);
             return;
         }
 
         // Get the home that needs to be renamed
         Optional<NamedLocation> optionalHome = playerStorage.getHome(homeName);
         if (optionalHome.isEmpty()) {
-            player.displayClientMessage(getTranslation("commands.teleport_commands.home.notFound", player).withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.notFound", player).withStyle(ChatFormatting.RED), true);
             return;
         }
 
@@ -333,16 +365,16 @@ public class home {
             playerStorage.setDefaultHome(newHomeName, storageManager);
         }
 
-        player.displayClientMessage(getTranslation("commands.teleport_commands.home.rename", player), true);
+        player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.rename", player), true);
     }
 
-    private static void SetDefaultHome(ServerPlayer player, String homeName, StorageManager storageManager) throws Exception {
+    private void SetDefaultHome(ServerPlayer player, String homeName ) throws Exception {
         homeName = homeName.toLowerCase();
 
         // Gets player storage
         Optional<Player> optionalPlayerStorage = storageManager.storage.getPlayer(player.getStringUUID());
         if (optionalPlayerStorage.isEmpty()) {
-            player.displayClientMessage(getTranslation("commands.teleport_commands.home.homeless", player).withStyle(ChatFormatting.AQUA), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.homeless", player).withStyle(ChatFormatting.AQUA), true);
             return;
         }
 
@@ -350,26 +382,26 @@ public class home {
 
         // Check if the new default home exists
         if ( playerStorage.getHome(homeName).isEmpty() ) {
-            player.displayClientMessage(getTranslation("commands.teleport_commands.home.notFound", player).withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.notFound", player).withStyle(ChatFormatting.RED), true);
             return;
         }
 
         // Check if the home is already the default
         if (playerStorage.getDefaultHome().equals(homeName)) {
-            player.displayClientMessage(getTranslation("commands.teleport_commands.home.defaultSame", player).withStyle(ChatFormatting.AQUA), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.defaultSame", player).withStyle(ChatFormatting.AQUA), true);
             return;
         }
 
         // set the new default
         playerStorage.setDefaultHome(homeName, storageManager);
-        player.displayClientMessage(getTranslation("commands.teleport_commands.home.default", player), true);
+        player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.default", player), true);
     }
 
-    private static void PrintHomes(ServerPlayer player, StorageManager storageManager) throws Exception {
+    private void PrintHomes(ServerPlayer player ) throws Exception {
         // Gets player storage, if no storage then the player is homeless!
         Optional<Player> optionalPlayerStorage = storageManager.storage.getPlayer(player.getStringUUID());
         if (optionalPlayerStorage.isEmpty()) {
-            player.displayClientMessage(getTranslation("commands.teleport_commands.home.homeless", player).withStyle(ChatFormatting.AQUA), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.homeless", player).withStyle(ChatFormatting.AQUA), true);
             return;
         }
 
@@ -379,7 +411,7 @@ public class home {
 
         // Check if there are any homes lol
         if (homes.isEmpty()) {
-            player.displayClientMessage(getTranslation("commands.teleport_commands.home.homeless", player).withStyle(ChatFormatting.AQUA), true);
+            player.displayClientMessage(translator.getTranslation("commands.teleport_commands.home.homeless", player).withStyle(ChatFormatting.AQUA), true);
             return;
         }
 
@@ -387,7 +419,7 @@ public class home {
 
         // make da message
         message.append(
-            getTranslation("commands.teleport_commands.homes.homes", player)
+            translator.getTranslation("commands.teleport_commands.homes.homes", player)
             .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD)
         );
 
@@ -410,7 +442,7 @@ public class home {
 
                 message
                     .append(" ")
-                    .append(getTranslation("commands.teleport_commands.common.default", player)
+                    .append(translator.getTranslation("commands.teleport_commands.common.default", player)
                         .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
                     );
             }
@@ -435,7 +467,7 @@ public class home {
                     .withStyle(style ->
                         style.withHoverEvent(
                             new HoverEvent.ShowText(
-                                getTranslation("commands.teleport_commands.common.hoverCopy", player)
+                                translator.getTranslation("commands.teleport_commands.common.hoverCopy", player)
                             )
                         )
                     )
@@ -452,7 +484,7 @@ public class home {
                     .withStyle(style ->
                         style.withHoverEvent(
                             new HoverEvent.ShowText(
-                                getTranslation("commands.teleport_commands.common.hoverCopy", player)
+                                translator.getTranslation("commands.teleport_commands.common.hoverCopy", player)
                             )
                         )
                     )
@@ -466,7 +498,7 @@ public class home {
                 .append(Component.literal("     | ")
                     .withStyle(ChatFormatting.AQUA)
                 )
-                .append(getTranslation("commands.teleport_commands.common.tp", player)
+                .append(translator.getTranslation("commands.teleport_commands.common.tp", player)
                     .withStyle(ChatFormatting.GREEN)
                     .withStyle(style ->
                         style.withClickEvent(
@@ -477,7 +509,7 @@ public class home {
                     )
                 )
                 .append(" ")
-                .append(getTranslation("commands.teleport_commands.common.rename", player)
+                .append(translator.getTranslation("commands.teleport_commands.common.rename", player)
                     .withStyle(ChatFormatting.BLUE)
                     .withStyle(style ->
                         style.withClickEvent(
@@ -493,7 +525,7 @@ public class home {
             if (!playerStorage.getDefaultHome().equals(currentHome.getName())) {
                 message
                     .append(
-                        getTranslation("commands.teleport_commands.common.defaultPrompt", player)
+                        translator.getTranslation("commands.teleport_commands.common.defaultPrompt", player)
                         .withStyle(ChatFormatting.DARK_AQUA)
                         .withStyle(style ->
                             style.withClickEvent(
@@ -508,7 +540,7 @@ public class home {
 
             message
                 .append(
-                    getTranslation("commands.teleport_commands.common.delete", player)
+                    translator.getTranslation("commands.teleport_commands.common.delete", player)
                     .withStyle(ChatFormatting.RED)
                     .withStyle(style ->
                         style.withClickEvent(

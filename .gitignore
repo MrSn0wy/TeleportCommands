@@ -32,3 +32,5 @@ replay_*.log
 .factorypath
 .classpath
 .settings/
+
+todo.md

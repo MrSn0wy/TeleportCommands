@@ -18,20 +18,22 @@ import java.util.Optional;
 import static java.util.Collections.unmodifiableList;
 
 public class StorageManager {
-    public Path storageFolder;
+    public Path storageDir;
     public Path storageFile;
     public StorageClass storage;
 
     private final Gson gson = new GsonBuilder().create();
     private final int defaultVersion = new StorageClass().getVersion();
     private final TeleportCommands teleportCommands;
+    /// This gets set to true whenever a change gets made in the storage
+    public boolean anyChanges = false;
 
     /// Initializes the StorageManager class and loads the storage from the filesystem.
     public StorageManager(TeleportCommands teleportCommands) {
         Constants.LOGGER.info("Initializing StorageManager!");
         this.teleportCommands = teleportCommands;
-        storageFolder = teleportCommands.saveDir.resolve("TeleportCommands/");
-        storageFile = storageFolder.resolve("storage.json");
+        storageDir = teleportCommands.saveDir.resolve("TeleportCommands/");
+        storageFile = storageDir.resolve("storage.json");
 
         try {
             StorageLoader();
@@ -49,9 +51,9 @@ public class StorageManager {
         if (!storageFile.toFile().exists() || storageFile.toFile().length() == 0) {
             Constants.LOGGER.warn("Storage file was not found or was empty! Initializing storage");
 
-            Files.createDirectories(storageFolder);
+            Files.createDirectories(storageDir);
             storage = new StorageClass();
-            StorageSaver();
+            StorageSaver(true);
             Constants.LOGGER.info("Storage created successfully!");
         }
 
@@ -62,12 +64,12 @@ public class StorageManager {
         if (storage == null) {
             Constants.LOGGER.warn("Storage file was empty! Initializing storage");
             storage = new StorageClass();
-            StorageSaver();
+            StorageSaver(true);
         }
 
         storage.cleanup(this, teleportCommands);
 
-        StorageSaver(); // Save it so any missing values get added to the file.
+        StorageSaver(true); // Save it so any missing values get added to the file.
         Constants.LOGGER.info("Storage loaded successfully!");
     }
 
@@ -80,6 +82,9 @@ public class StorageManager {
 
         if (version < defaultVersion) {
             Constants.LOGGER.warn("Storage file is v{}, migrating to v{}!", version, defaultVersion);
+
+            // Make a backup before migrating
+            Files.copy(storageFile, storageDir.resolve("storage_v" + version + ".json.bak"));
 
             // In v1.1.0 "Player_UUID" got renamed to "UUID". Since the storage file didn't have a version yet, it is set to version 0.
             if (version == 0) {
@@ -96,7 +101,7 @@ public class StorageManager {
                                 ? player.get("UUID").getAsString() : null);
 
                         if (UUID == null || UUID.isBlank()) {
-                            // remove it then, it's an invalid entry 0.0
+                            // remove it then, it's an invalid entry O.o
                             players.remove(player); // may return true or false for success, but idc
 
                         } else {
@@ -116,7 +121,7 @@ public class StorageManager {
             Constants.LOGGER.info("Storage file migrated to v{} successfully!", defaultVersion);
         } else if (version > defaultVersion) {
             String message = String.format("Teleport Commands: The storage file's version is newer than the supported version, found v%s, expected <= v%s.\n" +
-                            "If you intentionally backported then you can attempt to downgrade the storage file located at this location: \"%s\".\n",
+                    "If you intentionally backported then you can attempt to downgrade the storage file located at this location: \"%s\".\n",
                     version, defaultVersion, storageFile.toAbsolutePath());
 
             throw new IllegalStateException(message);
@@ -124,11 +129,18 @@ public class StorageManager {
     }
 
     /// Saves the storage to the filesystem
-    public void StorageSaver() throws Exception {
-        // todo! maybe throttle saves?
-        byte[] json = gson.toJson( this.storage).getBytes();
+    public void StorageSaver(boolean force) throws Exception {
+        if (force || anyChanges) {
+            Constants.LOGGER.info("Saving storage!");
+            byte[] json = gson.toJson(this.storage).getBytes();
 
-        Files.write(storageFile, json, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.CREATE);
+            Files.write(storageFile, json,
+                StandardOpenOption.WRITE,
+                StandardOpenOption.TRUNCATE_EXISTING,
+                StandardOpenOption.CREATE);
+        } else {
+            Constants.LOGGER.debug("No changes to storage, not saving!");
+        }
     }
 
     // GSON requires it to be static :P
@@ -148,7 +160,7 @@ public class StorageManager {
                 List<NamedLocation> homes = player.getHomes();
 
                 // Delete any homes with an invalid world_id (if enabled in config)
-                if (teleportCommands.configManager.config.home.isDeleteInvalid()) {
+                if (teleportCommands.configManager.config.commands.home.isDeleteInvalid()) {
                     homes.removeIf(home -> home.getWorld(teleportCommands.server).isEmpty());
                 }
 
@@ -159,11 +171,11 @@ public class StorageManager {
             }
 
             // Delete any warps with an invalid world_id (if enabled in config)
-            if (teleportCommands.configManager.config.warp.isDeleteInvalid()) {
+            if (teleportCommands.configManager.config.commands.warp.isDeleteInvalid()) {
                 Warps.removeIf(warp -> warp.getWorld(teleportCommands.server).isEmpty());
             }
 
-            storageManager.StorageSaver();
+            storageManager.StorageSaver(true);
         }
 
         public int getVersion() {
@@ -199,7 +211,7 @@ public class StorageManager {
 
             } else {
                 Warps.add(warp);
-                storageManager.StorageSaver();
+                storageManager.anyChanges = true;
                 return false;
             }
         }
@@ -226,7 +238,7 @@ public class StorageManager {
         // Remove a warp, if the warp isn't found then nothing will happen
         public void removeWarp(NamedLocation warp, StorageManager storageManager) throws Exception {
             Warps.remove(warp);
-            storageManager.StorageSaver();
+            storageManager.anyChanges = true;
         }
     }
 }

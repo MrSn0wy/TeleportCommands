@@ -43,12 +43,16 @@
 
   "commands.teleport_commands.tpa.self": "Well, that was easy",
   "commands.teleport_commands.tpa.alreadySent": "A request has already been sent to %0%",
+  "commands.teleport_commands.tpa.noMoreRequests": "Only one request is allowed at a time! Use /%0% to cancel it.",
   "commands.teleport_commands.tpa.received": "Tpa%0% request received from %1%",
   "commands.teleport_commands.tpa.sent": "Tpa%0% request sent to %1%",
+  "commands.teleport_commands.tpa.cancelled": "Tpa%0% request from %1% is cancelled",
   "commands.teleport_commands.tpa.accept": "[Accept]",
   "commands.teleport_commands.tpa.deny": "[Deny]",
+  "commands.teleport_commands.tpa.cancel": "[Cancel]",
   "commands.teleport_commands.tpa.expired": "Tpa%0% request expired",
   "commands.teleport_commands.tpa.notFound": "No requests found!",
+  "commands.teleport_commands.tpa.playerLeft": "A player disconnected during the request! Aborting.",
   "commands.teleport_commands.tpa.accepted": "Request accepted",
   "commands.teleport_commands.tpa.denied": "Request denied",
 
@@ -56,12 +60,12 @@
   "commands.teleport_commands.teleport.progress": "Teleporting in %0% seconds (%1% ticks)",
   "commands.teleport_commands.teleport.delay": "You are already teleporting! (%0% seconds / %1% ticks left)",
   "commands.teleport_commands.teleport.ready": "Teleportation cooldowns have expired.",
-  "commands.teleport_commands.teleport.onCooldown": "You are still on cooldown!\nPlease wait %0% seconds (%1% ticks) before teleporting.",
+  "commands.teleport_commands.teleport.onCooldown": "You are still on cooldown! (%0% seconds / %1% ticks left)",
   "commands.teleport_commands.teleport.moving": "Teleportation has been canceled.\nPlease remain still while teleporting!",
   "commands.teleport_commands.teleport.fighting": "Teleportation has been canceled.\nPlease do not fight while teleporting!",
 
   "commands.teleport_commands.common.teleport": "Teleporting",
-  "commands.teleport_commands.common.error": "An error occurred while teleporting!",
+  "commands.teleport_commands.common.teleportError": "An error occurred while teleporting!",
   "commands.teleport_commands.common.noSafeLocation": "No safe location has been found!",
   "commands.teleport_commands.common.safetyIsForLosers": "Teleport anyways? (Warning, you might die!)",
   "commands.teleport_commands.common.forceTeleport": "[Force teleport]",
@@ -73,5 +77,6 @@
   "commands.teleport_commands.common.noLocation": "No location has been found!",
   "commands.teleport_commands.common.hoverCopy": "Click to copy!",
   "commands.teleport_commands.common.worldNotFound": "World was not found!",
-  "commands.teleport_commands.common.nameExists": "That name already exists!"
+  "commands.teleport_commands.common.nameExists": "That name already exists!",
+  "commands.teleport_commands.common.executionError": "An error occured while executing this command!\nPlease check the logs or notify an admin."
 }
