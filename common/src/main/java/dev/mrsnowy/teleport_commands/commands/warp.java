@@ -1,13 +1,14 @@
 package dev.mrsnowy.teleport_commands.commands;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import dev.mrsnowy.teleport_commands.Constants;
 import dev.mrsnowy.teleport_commands.common.NamedLocation;
 import dev.mrsnowy.teleport_commands.suggestions.WarpSuggestionProvider;
 import dev.mrsnowy.teleport_commands.utils.tools;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.ClickEvent;
@@ -17,7 +18,9 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -32,10 +35,10 @@ public class warp {
     public static void register(CommandDispatcher<CommandSourceStack> commandDispatcher) {
 
         commandDispatcher.register(Commands.literal("setwarp")
-                .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.OWNERS)))
-                .then(argument("name", StringArgumentType.string())
+                .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_OWNER)))
+                .then(argument("name", StringArgument.string())
                         .executes(context -> {
-                            final String name = StringArgumentType.getString(context, "name");
+                            final String name = StringArgument.getString(context, "name");
                             final ServerPlayer player = context.getSource().getPlayerOrException();
 
                             try {
@@ -50,10 +53,10 @@ public class warp {
                         })));
 
         commandDispatcher.register(Commands.literal("warp")
-                .then(argument("name", StringArgumentType.string())
-                        .suggests(new WarpSuggestionProvider())
+                .then(argument("name", StringArgument.string())
+                        .suggests(SuggestionProviders.serverOnly(new WarpSuggestionProvider()))
                         .executes(context -> {
-                            final String name = StringArgumentType.getString(context, "name");
+                            final String name = StringArgument.getString(context, "name");
                             final ServerPlayer player = context.getSource().getPlayerOrException();
 
                             try {
@@ -68,10 +71,10 @@ public class warp {
                         })));
 
         commandDispatcher.register(Commands.literal("delwarp")
-                .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.OWNERS)))
-                .then(argument("name", StringArgumentType.string()).suggests(new WarpSuggestionProvider())
+                .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_OWNER)))
+                .then(argument("name", StringArgument.string()).suggests(SuggestionProviders.serverOnly(new WarpSuggestionProvider()))
                         .executes(context -> {
-                            final String name = StringArgumentType.getString(context, "name");
+                            final String name = StringArgument.getString(context, "name");
                             final ServerPlayer player = context.getSource().getPlayerOrException();
 
                             try {
@@ -86,12 +89,12 @@ public class warp {
                         })));
 
         commandDispatcher.register(Commands.literal("renamewarp")
-                .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.OWNERS)))
-                .then(argument("name", StringArgumentType.string()).suggests(new WarpSuggestionProvider())
-                        .then(argument("newName", StringArgumentType.string())
+                .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_OWNER)))
+                .then(argument("name", StringArgument.string()).suggests(SuggestionProviders.serverOnly(new WarpSuggestionProvider()))
+                        .then(argument("newName", StringArgument.string())
                                 .executes(context -> {
-                                    final String name = StringArgumentType.getString(context, "name");
-                                    final String newName = StringArgumentType.getString(context, "newName");
+                                    final String name = StringArgument.getString(context, "name");
+                                    final String newName = StringArgument.getString(context, "newName");
                                     final ServerPlayer player = context.getSource().getPlayerOrException();
 
                                     try {

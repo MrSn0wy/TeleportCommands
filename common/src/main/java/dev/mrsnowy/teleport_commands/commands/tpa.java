@@ -8,6 +8,7 @@ import dev.mrsnowy.teleport_commands.suggestions.tpaSuggestionProvider;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
@@ -72,7 +73,7 @@ public class tpa {
                         })));
 
         commandDispatcher.register(Commands.literal("tpaaccept")
-                .then(Commands.argument("player", EntityArgument.player()).suggests(new tpaSuggestionProvider())
+                .then(Commands.argument("player", EntityArgument.player()).suggests(SuggestionProviders.serverOnly(new tpaSuggestionProvider()))
                         .executes(context -> {
                             final ServerPlayer TargetPlayer = EntityArgument.getPlayer(context, "player");
                             final ServerPlayer player = context.getSource().getPlayerOrException();
@@ -89,7 +90,7 @@ public class tpa {
                         })));
 
         commandDispatcher.register(Commands.literal("tpadeny")
-                .then(Commands.argument("player", EntityArgument.player()).suggests(new tpaSuggestionProvider())
+                .then(Commands.argument("player", EntityArgument.player()).suggests(SuggestionProviders.serverOnly(new tpaSuggestionProvider()))
                         .executes(context -> {
                             final ServerPlayer TargetPlayer = EntityArgument.getPlayer(context, "player");
                             final ServerPlayer player = context.getSource().getPlayerOrException();

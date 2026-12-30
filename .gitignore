@@ -25,3 +25,10 @@ replay_*.log
 *.jfr
 
 .direnv
+todo.md
+
+.project
+.factorypath
+.classpath
+.settings
+.eclipse

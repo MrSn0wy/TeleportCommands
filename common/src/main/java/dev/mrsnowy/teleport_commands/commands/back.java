@@ -1,7 +1,7 @@
 package dev.mrsnowy.teleport_commands.commands;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
+import net.minecraft.commands.arguments.BooleanArgument;
 import dev.mrsnowy.teleport_commands.Constants;
 
 import java.util.*;
@@ -40,9 +40,9 @@ public class back {
                 }
                 return 0;
             })
-            .then(argument("Disable Safety", BoolArgumentType.bool())
+            .then(argument("Disable Safety", BooleanArgument.bool())
                 .executes(context -> {
-                    final boolean safety = BoolArgumentType.getBool(context, "Disable Safety");
+                    final boolean safety = BooleanArgument.getBool(context, "Disable Safety");
                     final ServerPlayer player = context.getSource().getPlayerOrException();
 
                     try {

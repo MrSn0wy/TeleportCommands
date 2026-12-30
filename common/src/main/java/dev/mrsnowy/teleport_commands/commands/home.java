@@ -1,7 +1,7 @@
 package dev.mrsnowy.teleport_commands.commands;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import dev.mrsnowy.teleport_commands.Constants;
 import dev.mrsnowy.teleport_commands.storage.StorageManager;
 import dev.mrsnowy.teleport_commands.common.NamedLocation;
@@ -14,6 +14,7 @@ import java.util.Optional;
 import dev.mrsnowy.teleport_commands.utils.tools;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.ClickEvent;
@@ -33,9 +34,9 @@ public class home {
     public static void register(CommandDispatcher<CommandSourceStack> commandDispatcher) {
 
         commandDispatcher.register(Commands.literal("sethome")
-                .then(argument("name", StringArgumentType.string())
+                .then(argument("name", StringArgument.string())
                         .executes(context -> {
-                            final String name = StringArgumentType.getString(context, "name");
+                            final String name = StringArgument.getString(context, "name");
                             final ServerPlayer player = context.getSource().getPlayerOrException();
 
                             try {
@@ -64,10 +65,10 @@ public class home {
                     }
                     return 0;
                 })
-                .then(argument("name", StringArgumentType.string())
-                        .suggests(new HomeSuggestionProvider())
+                .then(argument("name", StringArgument.string())
+                        .suggests(SuggestionProviders.serverOnly(new HomeSuggestionProvider()))
                         .executes(context -> {
-                            final String name = StringArgumentType.getString(context, "name");
+                            final String name = StringArgument.getString(context, "name");
                             final ServerPlayer player = context.getSource().getPlayerOrException();
 
                             try {
@@ -82,10 +83,10 @@ public class home {
                         })));
 
         commandDispatcher.register(Commands.literal("delhome")
-                .then(argument("name", StringArgumentType.string())
-                        .suggests(new HomeSuggestionProvider())
+                .then(argument("name", StringArgument.string())
+                        .suggests(SuggestionProviders.serverOnly(new HomeSuggestionProvider()))
                         .executes(context -> {
-                            final String name = StringArgumentType.getString(context, "name");
+                            final String name = StringArgument.getString(context, "name");
                             final ServerPlayer player = context.getSource().getPlayerOrException();
 
                             try {
@@ -101,12 +102,12 @@ public class home {
                         })));
 
         commandDispatcher.register(Commands.literal("renamehome")
-                .then(argument("name", StringArgumentType.string())
-                        .suggests(new HomeSuggestionProvider())
-                        .then(argument("newName", StringArgumentType.string())
+                .then(argument("name", StringArgument.string())
+                        .suggests(SuggestionProviders.serverOnly(new HomeSuggestionProvider()))
+                        .then(argument("newName", StringArgument.string())
                                 .executes(context -> {
-                                    final String name = StringArgumentType.getString(context, "name");
-                                    final String newName = StringArgumentType.getString(context, "newName");
+                                    final String name = StringArgument.getString(context, "name");
+                                    final String newName = StringArgument.getString(context, "newName");
                                     final ServerPlayer player = context.getSource().getPlayerOrException();
 
                                     try {
@@ -123,9 +124,9 @@ public class home {
 
 
         commandDispatcher.register(Commands.literal("defaulthome")
-                .then(argument("name", StringArgumentType.string()).suggests(new HomeSuggestionProvider())
+                .then(argument("name", StringArgument.string()).suggests(SuggestionProviders.serverOnly(new HomeSuggestionProvider()))
                         .executes(context -> {
-                            final String name = StringArgumentType.getString(context, "name");
+                            final String name = StringArgument.getString(context, "name");
                             final ServerPlayer player = context.getSource().getPlayerOrException();
 
                             try {

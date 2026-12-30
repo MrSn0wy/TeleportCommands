@@ -1,35 +1,35 @@
 package dev.mrsnowy.teleport_commands.suggestions;
 
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.mrsnowy.teleport_commands.Constants;
 import dev.mrsnowy.teleport_commands.commands.tpa;
 
-import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
 
-public class tpaSuggestionProvider implements SuggestionProvider<CommandSourceStack> {
+public class tpaSuggestionProvider implements ServerOnlyCustomSuggestion {
     @Override
-    public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> generate(MinecraftServer server, CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
         try {
-            ServerPlayer player = context.getSource().getPlayerOrException();
+            if (context.getSource().entity() instanceof ServerPlayer player) {
+                List<tpa.tpaArrayClass> playerTpaList = tpa.tpaList.stream()
+                        .filter(tpaEntry -> Objects.equals(player.getStringUUID(), tpaEntry.RecPlayer))
+                        .toList();
 
-            List<tpa.tpaArrayClass> playerTpaList = tpa.tpaList.stream()
-                    .filter(tpa -> Objects.equals(player.getStringUUID(), tpa.RecPlayer))
-                    .toList();
+                for (tpa.tpaArrayClass tpaEntry : playerTpaList) {
+                    ServerPlayer initPlayer = server.getPlayerList().getPlayer(UUID.fromString(tpaEntry.InitPlayer));
 
-            for (tpa.tpaArrayClass tpaEntry : playerTpaList) {
-
-                Optional<String> recPlayerName = Optional.ofNullable(context.getSource().getServer().getPlayerList().getPlayer(UUID.fromString(tpaEntry.InitPlayer)).getName().getString());
-
-                if (recPlayerName.isPresent()) {
-                    builder.suggest(recPlayerName.get());
+                    if (initPlayer != null) {
+                        builder.suggest(initPlayer.getName().getString());
+                    }
                 }
             }
 
@@ -37,7 +37,7 @@ public class tpaSuggestionProvider implements SuggestionProvider<CommandSourceSt
             return builder.buildFuture();
         } catch (Exception e) {
             Constants.LOGGER.error("Error getting tpa suggestions! ", e);
-            return null;
+            return Suggestions.empty();
         }
     }
 }
