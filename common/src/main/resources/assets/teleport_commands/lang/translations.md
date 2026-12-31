@@ -30,3 +30,4 @@ Things to know:
 - Traditional Chinese - Hong Kong (zh_hk): [Dicecan](https://github.com/Dicecan)
 - Simplified Chinese (zh_cn): [Dicecan](https://github.com/Dicecan)
 - Bulgarian (bg_bg): Anonymous
+- Turkish (tr_tr): [Xserio617](https://github.com/Xserio617)
